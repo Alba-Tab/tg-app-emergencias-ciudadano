@@ -81,6 +81,9 @@ export function DialogoRetirarPedido({ abierto, enviando, conUnidadEnCamino, onC
           </XStack>
         </YStack>
 
+        <Text color="$texto" fontSize={15} fontWeight="600" mb={-8}>
+          Por qué ya no hace falta
+        </Text>
         <RadioGroup
           value={motivo ?? ''}
           onValueChange={(valor) => setMotivo(valor as MotivoRetiro)}
@@ -101,6 +104,7 @@ export function DialogoRetirarPedido({ abierto, enviando, conUnidadEnCamino, onC
                 rounded={14}
                 borderWidth={elegido ? 2 : 1}
                 borderColor={elegido ? '$primario' : '$borde'}
+                bg={elegido ? '$primarioTinte' : '$superficie'}
                 onPress={() => setMotivo(valor)}
               >
                 <RadioGroup.Item value={valor} id={id} size="$4" borderColor={elegido ? '$primario' : '$bordeFuerte'}>

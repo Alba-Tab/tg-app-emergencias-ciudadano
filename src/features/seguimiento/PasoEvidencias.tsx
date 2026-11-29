@@ -14,7 +14,6 @@ import {
 } from '@/features/evidencias/cola'
 import { MAXIMO_POR_ALERTA } from '@/features/evidencias/formatos'
 import { MENSAJE_INCIDENTE_COMPLETO } from '@/features/evidencias/subida'
-import { BotonPrincipal } from '@/shared/ui/BotonPrincipal'
 
 import { FilaEvidencia } from './FilaEvidencia'
 import { GrabadoraAudio } from './GrabadoraAudio'
@@ -87,111 +86,100 @@ export function PasoEvidencias({ alertaId }: { alertaId: number }) {
   }
 
   return (
-    <YStack gap={10}>
-      <Text color="$textoTenue" fontSize={12} fontWeight="500">
-        Opcional · ayuda a quien te atiende
-      </Text>
-
-      <YStack gap={14} p={16} rounded={16} borderWidth={1} borderColor="$borde" bg="$superficie">
-        <YStack gap={4}>
-          <Text color="$texto" fontSize={16} lineHeight={22} fontWeight="600">
-            Mostrar lo que pasa
+    <YStack gap={12}>
+      <XStack items="center" justify="space-between" gap={8}>
+        <Text color="$texto" fontSize={17} fontWeight="600">
+          Mostrar lo que pasa
+        </Text>
+        {/* Antes que cualquier botón: nadie tiene que acercarse a un peligro para mandar una foto. */}
+        <XStack items="center" gap={4}>
+          <Feather name="alert-triangle" size={15} color={tema.enAtencionTexto?.val} />
+          <Text color="$enAtencionTexto" fontSize={13} fontWeight="600">
+            Solo si es seguro
           </Text>
-          <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20}>
-            Un audio o una foto ayudan a que lleguen preparados. Tu alerta ya salió.
-          </Paragraph>
-          {/* Antes que cualquier botón: nadie tiene que acercarse a un peligro para mandar una foto. */}
-          <XStack items="center" gap={8} pt={6}>
-            <Feather name="alert-triangle" size={16} color={tema.enAtencionTexto?.val} />
-            <Text color="$texto" fontSize={15} lineHeight={20} fontWeight="600">
-              Solo si es seguro para ti.
-            </Text>
-          </XStack>
-        </YStack>
+        </XStack>
+      </XStack>
 
-        {grabandoAudio ? (
-          <GrabadoraAudio
-            onListo={(archivo) => {
-              setGrabandoAudio(false)
-              enviar(archivo)
-            }}
-            onError={mostrarError}
-            onCerrar={() => setGrabandoAudio(false)}
-          />
-        ) : libres > 0 ? (
-          // El audio va primero y en grande: contar lo que pasa es lo que más ayuda, como en una llamada. La foto
-          // muestra el lugar. Los dos a todo el ancho, fáciles de acertar con prisa, y con lo que conviene mandar.
-          <YStack gap={12}>
+      {grabandoAudio ? (
+        <GrabadoraAudio
+          onListo={(archivo) => {
+            setGrabandoAudio(false)
+            enviar(archivo)
+          }}
+          onError={mostrarError}
+          onCerrar={() => setGrabandoAudio(false)}
+        />
+      ) : libres > 0 ? (
+        <YStack gap={10}>
+          <XStack gap={8}>
             <BotonOpcion
               principal
-              texto="Enviar audio"
-              guia="Cuenta qué pasó, cuántas personas hay y cómo están."
+              texto="Audio"
+              etiqueta="Enviar audio: cuenta qué pasó, cuántas personas hay y cómo están"
               icono="mic"
               preparando={false}
               apagado={ocupado}
               onPress={() => void elegir('audio')}
             />
             <BotonOpcion
-              texto="Tomar foto"
-              guia="Una foto de la persona herida y del lugar."
+              texto="Foto"
+              etiqueta="Tomar foto de la persona herida y del lugar"
               icono="camera"
               preparando={preparando === 'foto'}
               apagado={ocupado && preparando !== 'foto'}
               onPress={() => void elegir('foto')}
             />
-            {PERMITIR_GALERIA ? (
-              <BotonGaleria
-                preparando={preparando === 'galeria'}
-                apagado={ocupado && preparando !== 'galeria'}
-                onPress={() => void elegir('galeria')}
-              />
-            ) : null}
-            <NotaUsoDeDatos />
-          </YStack>
-        ) : incidenteCompleto ? (
-          <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20}>
-            {`${MENSAJE_INCIDENTE_COMPLETO} Gracias.`}
-          </Paragraph>
-        ) : (
-          <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20}>
-            {`Ya adjuntaste ${MAXIMO_POR_ALERTA} archivos, el máximo para una alerta. Gracias.`}
-          </Paragraph>
-        )}
+          </XStack>
+          {PERMITIR_GALERIA ? (
+            <BotonGaleria
+              preparando={preparando === 'galeria'}
+              apagado={ocupado && preparando !== 'galeria'}
+              onPress={() => void elegir('galeria')}
+            />
+          ) : null}
+          <NotaUsoDeDatos />
+        </YStack>
+      ) : (
+        <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20}>
+          {incidenteCompleto
+            ? `${MENSAJE_INCIDENTE_COMPLETO} Gracias.`
+            : `Ya adjuntaste ${MAXIMO_POR_ALERTA} archivos, el máximo para una alerta. Gracias.`}
+        </Paragraph>
+      )}
 
-        {aviso ? (
-          <Paragraph color="$enAtencionTexto" fontSize={14} lineHeight={20} role="alert">
-            {aviso}
-          </Paragraph>
-        ) : null}
+      {aviso ? (
+        <Paragraph color="$enAtencionTexto" fontSize={14} lineHeight={20} role="alert">
+          {aviso}
+        </Paragraph>
+      ) : null}
 
-        {evidencias.length > 0 ? (
-          <YStack gap={8}>
-            {evidencias.map((evidencia, indice) => (
-              <FilaEvidencia
-                key={evidencia.clave}
-                evidencia={evidencia}
-                numero={
-                  evidencias
-                    .slice(0, indice + 1)
-                    .filter((otra) => otra.archivo.modalidad === evidencia.archivo.modalidad).length
-                }
-                onReintentar={() => reintentar(alertaId, evidencia.clave)}
-                onQuitar={() => quitar(alertaId, evidencia.clave)}
-              />
-            ))}
-          </YStack>
-        ) : null}
-      </YStack>
+      {evidencias.length > 0 ? (
+        <YStack px={16} py={4} rounded={16} borderWidth={1} borderColor="$borde" bg="$superficie">
+          {evidencias.map((evidencia, indice) => (
+            <FilaEvidencia
+              key={evidencia.clave}
+              evidencia={evidencia}
+              numero={
+                evidencias
+                  .slice(0, indice + 1)
+                  .filter((otra) => otra.archivo.modalidad === evidencia.archivo.modalidad).length
+              }
+              onReintentar={() => reintentar(alertaId, evidencia.clave)}
+              onQuitar={() => quitar(alertaId, evidencia.clave)}
+            />
+          ))}
+        </YStack>
+      ) : null}
     </YStack>
   )
 }
 
 type PropsBotonOpcion = {
   texto: string
-  /** Qué conviene mandar, debajo del botón: quien atiende necesita eso, no cualquier cosa. */
-  guia: string
+  /** Qué conviene mandar, para el lector de pantalla: quien atiende necesita eso, no cualquier cosa. */
+  etiqueta: string
   icono: 'mic' | 'camera'
-  /** La acción que más ayuda: roja y más alta, para que sea la primera que se ve. */
+  /** La acción que más ayuda: roja, para que sea la primera que se ve. */
   principal?: boolean
   /** Esta opción está abriendo la cámara o preparando el archivo. */
   preparando: boolean
@@ -200,43 +188,31 @@ type PropsBotonOpcion = {
   onPress: () => void
 }
 
-function BotonOpcion({ texto, guia, icono, principal = false, preparando, apagado, onPress }: PropsBotonOpcion) {
+function BotonOpcion({ texto, etiqueta, icono, principal = false, preparando, apagado, onPress }: PropsBotonOpcion) {
   const tema = useTheme()
-  const Boton = principal ? BotonPrincipal : Button
   const colorTexto = principal ? '$primarioTexto' : '$texto'
   const colorIcono = (principal ? tema.primarioTexto : tema.texto)?.val
 
   return (
-    <YStack gap={6}>
-      <Boton
-        height={principal ? 72 : 60}
-        px={16}
-        rounded={14}
-        borderWidth={principal ? 0 : 1}
-        borderColor="$borde"
-        bg={principal ? '$primario' : '$fondo'}
-        pressStyle={{ bg: principal ? '$primarioPresionado' : '$borde' }}
-        disabled={preparando || apagado}
-        opacity={apagado ? 0.45 : 1}
-        icon={
-          preparando ? (
-            <Spinner color={colorTexto} />
-          ) : (
-            <Feather name={icono} size={principal ? 24 : 20} color={colorIcono} />
-          )
-        }
-        aria-busy={preparando}
-        aria-label={texto}
-        onPress={onPress}
-      >
-        <Button.Text color={colorTexto} fontSize={principal ? 18 : 16} fontWeight="600" numberOfLines={2}>
-          {preparando ? 'Preparando…' : texto}
-        </Button.Text>
-      </Boton>
-      <Text color="$textoSecundario" fontSize={13} lineHeight={18} px={4}>
-        {guia}
-      </Text>
-    </YStack>
+    <Button
+      flex={1}
+      height={56}
+      rounded={14}
+      borderWidth={principal ? 0 : 1}
+      borderColor="$borde"
+      bg={principal ? '$primario' : '$superficie'}
+      pressStyle={{ bg: principal ? '$primarioPresionado' : '$fondo' }}
+      disabled={preparando || apagado}
+      opacity={apagado ? 0.45 : 1}
+      icon={preparando ? <Spinner color={colorTexto} /> : <Feather name={icono} size={22} color={colorIcono} />}
+      aria-busy={preparando}
+      aria-label={etiqueta}
+      onPress={onPress}
+    >
+      <Button.Text color={colorTexto} fontSize={16} fontWeight="600">
+        {preparando ? 'Preparando…' : texto}
+      </Button.Text>
+    </Button>
   )
 }
 

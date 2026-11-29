@@ -115,18 +115,14 @@ export function PantallaAlerta() {
               Emergencias
             </Text>
           </XStack>
-          {/* Con GPS, la etiqueta va arriba a la derecha y no en su propia fila: así el botón entra entero en un teléfono bajo. */}
-          <XStack items="center" gap={8}>
-            {estadoGps.data === 'listo' ? <EstadoGps estado="listo" /> : null}
-            {DEMO ? <BotonDemo /> : null}
-          </XStack>
+          {DEMO ? <BotonDemo /> : null}
         </XStack>
 
-        {estadoGps.data && estadoGps.data !== 'listo' ? <EstadoGps estado={estadoGps.data} /> : null}
+        {estadoGps.data ? <EstadoGps estado={estadoGps.data} /> : null}
 
-        <YStack flex={1} items="center" justify="center" gap={20}>
-          <YStack items="center" gap={8}>
-            <H1 color="$texto" fontSize={28} lineHeight={34} fontWeight="600" text="center">
+        <YStack flex={1} items="center" justify="center" gap={24}>
+          <YStack items="center" gap={10}>
+            <H1 color="$texto" fontSize={30} lineHeight={36} fontWeight="600" text="center">
               ¿Necesitas una ambulancia?
             </H1>
             <Paragraph color="$textoSecundario" fontSize={17} lineHeight={25} text="center" maxW={320}>

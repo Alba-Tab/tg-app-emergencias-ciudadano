@@ -20,11 +20,20 @@ type Props = {
   apagado: boolean
   /** Alto de la hoja de abajo, para que el encuadre no meta los puntos debajo de ella. */
   margenInferior: number
+  /** Margen de arriba del encuadre. Por defecto deja libre la barra de estado; un mapa dentro de la pantalla usa menos. */
+  margenSuperior?: number
   ahora: number
 }
 
 /** El mapa está desde el primer segundo y no desaparece: es lo que no cambia mientras el caso avanza. */
-export function MapaSeguimiento({ ubicacionCiudadano, unidades, apagado, margenInferior, ahora }: Props) {
+export function MapaSeguimiento({
+  ubicacionCiudadano,
+  unidades,
+  apagado,
+  margenInferior,
+  margenSuperior,
+  ahora,
+}: Props) {
   const margenes = useSafeAreaInsets()
   const esquema = useColorScheme() === 'dark' ? 'dark' : 'light'
   const mapa = useRef<MapView>(null)
@@ -47,7 +56,7 @@ export function MapaSeguimiento({ ubicacionCiudadano, unidades, apagado, margenI
   const encuadrar = useEffectEvent(() => {
     if (puntos.length > 1) {
       mapa.current?.fitToCoordinates(puntos, {
-        edgePadding: { top: margenes.top + 60, right: 60, bottom: margenInferior + 40, left: 60 },
+        edgePadding: { top: margenSuperior ?? margenes.top + 60, right: 60, bottom: margenInferior + 40, left: 60 },
         animated: true,
       })
     }

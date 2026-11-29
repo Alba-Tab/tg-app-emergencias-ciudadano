@@ -1,7 +1,6 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import {
   launchCameraAsync,
-  launchImageLibraryAsync,
   requestCameraPermissionsAsync,
   UIImagePickerControllerQualityType,
   type ImagePickerAsset,
@@ -12,7 +11,7 @@ import { describirArchivo, ErrorCaptura, type ArchivoDeEvidencia } from './archi
 import { COMPRESION_FOTO, DURACION_MAXIMA_VIDEO_S, LADO_MAYOR_FOTO, mimeDeVideo } from './formatos'
 
 /*
- * Las tres formas de mostrar lo que pasa con la cámara o la galería. Cada una devuelve el archivo listo para subir, o
+ * Las formas de mostrar lo que pasa con la cámara. Cada una devuelve el archivo listo para subir, o
  * `null` si la persona se arrepintió; lo que impide adjuntarlo llega como `ErrorCaptura`, con el mensaje para mostrar.
  */
 
@@ -33,15 +32,6 @@ export async function grabarVideo(): Promise<ArchivoDeEvidencia | null> {
     }),
   )
   return asset ? prepararVideo(asset) : null
-}
-
-/**
- * El selector del sistema no pide permiso de galería: la persona elige un archivo y la app solo ve ese. Solo fotos: el
- * video queda fuera por ahora (B2).
- */
-export async function elegirDeGaleria(): Promise<ArchivoDeEvidencia | null> {
-  const asset = primerAsset(await launchImageLibraryAsync({ mediaTypes: 'images', quality: 1, exif: false }))
-  return asset ? prepararFoto(asset) : null
 }
 
 /**

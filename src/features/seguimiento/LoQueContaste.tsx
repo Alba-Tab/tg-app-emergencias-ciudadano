@@ -14,6 +14,18 @@ type Props = {
   onCambiar: (() => void) | null
 }
 
+/** Qué pasó, en palabras: el tipo del protocolo de la central, o el de la lista fija si no había protocolo. */
+export function textoDelTipo(respuestas: Respuestas | undefined, tipos: { codigo: string; nombre: string }[]): string | null {
+  if (respuestas?.tipoSuceso) {
+    return tipos.find((tipo) => tipo.codigo === respuestas.tipoSuceso)?.nombre ?? null
+  }
+  if (respuestas?.tipo) {
+    const texto = TIPOS_DE_EMERGENCIA.find((opcion) => opcion.id === respuestas.tipo)?.texto ?? ''
+    return respuestas.tipo === TIPO_OTRO && respuestas.otro.trim() ? `${texto}: ${respuestas.otro.trim()}` : texto || null
+  }
+  return null
+}
+
 /** Lo que el ciudadano contó, en etiquetas: las 3 preguntas fijas y lo que respondió a las de la central. */
 export function LoQueContaste({ alertaId, respuestas, onCambiar }: Props) {
   const tipos = useQuery(tiposDeSucesoQuery()).data ?? []
@@ -23,12 +35,7 @@ export function LoQueContaste({ alertaId, respuestas, onCambiar }: Props) {
   if (respuestas?.paraQuien) {
     etiquetas.push(PARA_QUIEN.find((opcion) => opcion.id === respuestas.paraQuien)?.texto ?? '')
   }
-  if (respuestas?.tipoSuceso) {
-    etiquetas.push(tipos.find((tipo) => tipo.codigo === respuestas.tipoSuceso)?.nombre ?? '')
-  } else if (respuestas?.tipo) {
-    const texto = TIPOS_DE_EMERGENCIA.find((opcion) => opcion.id === respuestas.tipo)?.texto ?? ''
-    etiquetas.push(respuestas.tipo === TIPO_OTRO && respuestas.otro.trim() ? `${texto}: ${respuestas.otro.trim()}` : texto)
-  }
+  etiquetas.push(textoDelTipo(respuestas, tipos) ?? '')
   if (respuestas?.afectados) {
     etiquetas.push(OPCIONES_AFECTADOS.find((opcion) => opcion.valor === respuestas.afectados)?.etiqueta ?? '')
   }

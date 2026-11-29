@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Text, XStack, YStack } from 'tamagui'
+import Feather from '@expo/vector-icons/Feather'
+import { Button, Text, XStack, YStack, useTheme } from 'tamagui'
 
 import { ErrorApi } from '@/shared/api/cliente'
 
@@ -17,7 +18,15 @@ const RESPUESTAS: { valor: RespuestaDelTestigo; texto: string }[] = [
  * acto. Las que la central necesita ahora para decidir que mandar llegan primero y marcadas (PB-37). Si no hay un tipo
  * declarado, o el servidor ya no acepta respuestas, la seccion no aparece: contestar nunca frena la espera.
  */
-export function FormularioDelSuceso({ alertaId, soloSinResponder = false }: { alertaId: number; soloSinResponder?: boolean }) {
+type Props = {
+  alertaId: number
+  soloSinResponder?: boolean
+  /** Qué contó que pasó, para decir de dónde salen las preguntas. */
+  tipo?: string | null
+}
+
+export function FormularioDelSuceso({ alertaId, soloSinResponder = false, tipo = null }: Props) {
+  const tema = useTheme()
   const queryClient = useQueryClient()
   const preguntas = useQuery(preguntasDeAlertaQuery(alertaId))
   const responder = useMutation(responderPreguntaMutation(queryClient))
@@ -31,7 +40,7 @@ export function FormularioDelSuceso({ alertaId, soloSinResponder = false }: { al
   const hayUrgentes = visibles.some((pregunta) => pregunta.prioritaria)
 
   return (
-    <YStack gap={16} p={16} rounded={16} borderWidth={1} borderColor="$borde" bg="$superficie">
+    <YStack gap={14} p={16} rounded={20} borderWidth={1} borderColor="$borde" bg="$superficie">
       <YStack gap={2}>
         <Text color="$texto" fontSize={17} fontWeight="600">
           {hayUrgentes ? 'Necesitamos un dato más' : 'Mientras esperas · opcional'}
@@ -39,19 +48,26 @@ export function FormularioDelSuceso({ alertaId, soloSinResponder = false }: { al
         <Text color="$textoSecundario" fontSize={14} lineHeight={20}>
           {hayUrgentes
             ? 'Con esto la central decide qué ayuda enviar.'
-            : 'La central las pregunta por lo que contaste. Ayudan a decidir qué enviar.'}
+            : tipo
+              ? `Preguntas de la central según «${tipo}»`
+              : 'La central las pregunta por lo que contaste.'}
         </Text>
       </YStack>
-      {visibles.map((pregunta) => (
-        <Pregunta
-          key={pregunta.condicion}
-          pregunta={pregunta}
-          onResponder={(valor) => responder.mutate({ alertaId, condicion: pregunta.condicion, valor })}
-        />
+      {visibles.map((pregunta, indice) => (
+        <YStack key={pregunta.condicion} gap={14}>
+          {indice > 0 ? <YStack height={1} bg="$borde" /> : null}
+          <Pregunta
+            pregunta={pregunta}
+            onResponder={(valor) => responder.mutate({ alertaId, condicion: pregunta.condicion, valor })}
+          />
+        </YStack>
       ))}
-      <Text color="$textoSecundario" fontSize={13}>
-        Cada respuesta se envía al tocarla y la puedes cambiar.
-      </Text>
+      <XStack items="center" gap={6}>
+        <Feather name="check" size={15} color={tema.disponibleTexto?.val} />
+        <Text color="$disponibleTexto" fontSize={14} fontWeight="600">
+          Cada respuesta se envía al tocarla
+        </Text>
+      </XStack>
     </YStack>
   )
 }
@@ -64,25 +80,16 @@ type PropsPregunta = {
 function Pregunta({ pregunta, onResponder }: PropsPregunta) {
   return (
     <YStack gap={10}>
-      <YStack gap={2}>
+      <Text color="$texto" fontSize={17} lineHeight={24} fontWeight="600">
+        {/* PB-37: la que la central necesita ya va marcada, en la misma línea que la pregunta. */}
         {pregunta.prioritaria ? (
-          <Text
-            self="flex-start"
-            px={8}
-            py={2}
-            rounded={6}
-            bg="$enAtencionTinte"
-            color="$enAtencionTexto"
-            fontSize={12}
-            fontWeight="600"
-          >
-            LO NECESITAMOS AHORA
+          <Text color="$primarioPresionado" bg="$primarioTinte" fontSize={12} fontWeight="600" letterSpacing={0.4}>
+            {' URGENTE '}
           </Text>
         ) : null}
-        <Text color="$texto" fontSize={16} lineHeight={22} fontWeight="600">
-          {pregunta.pregunta}
-        </Text>
-      </YStack>
+        {pregunta.prioritaria ? ' ' : ''}
+        {pregunta.pregunta}
+      </Text>
       <XStack gap={8} role="radiogroup" aria-label={pregunta.pregunta}>
         {RESPUESTAS.map((opcion) => {
           const elegida = pregunta.respuesta === opcion.valor
@@ -90,7 +97,7 @@ function Pregunta({ pregunta, onResponder }: PropsPregunta) {
             <Button
               key={opcion.valor}
               flex={1}
-              height={48}
+              height={50}
               px={0}
               rounded={12}
               borderWidth={1}

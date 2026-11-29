@@ -1,10 +1,12 @@
 import Feather from '@expo/vector-icons/Feather'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, H1, Paragraph, YStack, useTheme } from 'tamagui'
+import type { ReactNode } from 'react'
+import { Button, H1, Paragraph, XStack, YStack, useTheme } from 'tamagui'
 
 import { BotonPrincipal } from '@/shared/ui/BotonPrincipal'
 
 import type { EstadoIncidente } from './api'
+import { DIAS_DE_RETENCION } from './NotaUsoDeDatos'
 import { volverAlInicio } from './navegacion'
 
 /**
@@ -19,6 +21,7 @@ const DETALLES: Partial<Record<EstadoIncidente, string>> = {
 
 /** PB-06 R4 y CA-07: el incidente llegó a un estado final y el seguimiento terminó. */
 export function HojaConcluida({ estado }: { estado: EstadoIncidente }) {
+  const tema = useTheme()
   const atendido = estado === 'ATENDIDO'
 
   return (
@@ -33,6 +36,16 @@ export function HojaConcluida({ estado }: { estado: EstadoIncidente }) {
           ? 'Hiciste bien en avisar. Dejamos de seguir la ubicación de las unidades.'
           : 'Dejamos de seguir la ubicación de las unidades.'
       }
+      // C6: el caso terminó bien o mal, pero terminó: salida oscura y lo que pasa con lo que mandó.
+      oscuro
+      alPie={
+        <XStack items="center" gap={10} p={14} rounded={14} borderWidth={1} borderColor="$borde" bg="$superficie">
+          <Feather name="lock" size={16} color={tema.textoSecundario?.val} />
+          <Paragraph flex={1} color="$textoSecundario" fontSize={14} lineHeight={20}>
+            {`Tus audios y fotos se guardan ${DIAS_DE_RETENCION} días y después se borran.`}
+          </Paragraph>
+        </XStack>
+      }
     />
   )
 }
@@ -43,10 +56,14 @@ type PropsCierre = {
   titulo: string
   detalle: string
   nota: string
+  /** Botón oscuro en vez del rojo: el rojo queda para pedir ayuda (C6). */
+  oscuro?: boolean
+  /** Algo más debajo del mensaje, como la nota de qué se guarda. */
+  alPie?: ReactNode
 }
 
 /** Fin del caso para este teléfono: el mensaje al centro y una sola salida, volver al inicio. */
-export function CierreDelCaso({ icono, positivo, titulo, detalle, nota }: PropsCierre) {
+export function CierreDelCaso({ icono, positivo, titulo, detalle, nota, oscuro = false, alPie }: PropsCierre) {
   const tema = useTheme()
   const margenes = useSafeAreaInsets()
 
@@ -76,13 +93,22 @@ export function CierreDelCaso({ icono, positivo, titulo, detalle, nota }: PropsC
         <Paragraph color="$textoSecundario" fontSize={15} lineHeight={22} text="center">
           {nota}
         </Paragraph>
+        {alPie ? <YStack self="stretch" mt={8}>{alPie}</YStack> : null}
       </YStack>
       <YStack px={20} pb={margenes.bottom + 20}>
-        <BotonPrincipal onPress={volverAlInicio}>
-          <Button.Text color="$primarioTexto" fontSize={18} fontWeight="600">
-            Volver al inicio
-          </Button.Text>
-        </BotonPrincipal>
+        {oscuro ? (
+          <Button height={56} rounded={14} borderWidth={0} bg="$texto" pressStyle={{ bg: '$textoSecundario' }} onPress={volverAlInicio}>
+            <Button.Text color="$fondo" fontSize={18} fontWeight="600">
+              Volver al inicio
+            </Button.Text>
+          </Button>
+        ) : (
+          <BotonPrincipal onPress={volverAlInicio}>
+            <Button.Text color="$primarioTexto" fontSize={18} fontWeight="600">
+              Volver al inicio
+            </Button.Text>
+          </BotonPrincipal>
+        )}
       </YStack>
     </YStack>
   )

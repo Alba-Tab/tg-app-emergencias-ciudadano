@@ -36,9 +36,9 @@ export function EstadoGps({ estado }: { estado: Estado }) {
   // Con GPS todo sigue su curso: basta una etiqueta verde que confirme que la app ya sabe dónde está.
   if (estado === 'listo') {
     return (
-      <XStack self="center" items="center" gap={8} px={14} py={8} rounded={999} bg="$disponibleTinte">
-        <Feather name="map-pin" size={16} color={tema.disponibleTexto?.val} />
-        <Text color="$disponibleTexto" fontSize={15} fontWeight="600">
+      <XStack items="center" gap={6} px={12} py={6} rounded={999} bg="$disponibleTinte">
+        <Feather name="map-pin" size={14} color={tema.disponibleTexto?.val} />
+        <Text color="$disponibleTexto" fontSize={14} fontWeight="600">
           Ubicación lista
         </Text>
       </XStack>

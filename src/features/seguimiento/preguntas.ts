@@ -51,14 +51,20 @@ export const SIN_RESPUESTAS: Respuestas = { paraQuien: null, tipo: null, otro: '
 
 /**
  * Pedido de `POST /alertas/{alertaId}/detalles` con lo contestado. La descripción une para quién y el tipo con " · ",
- * en ese orden, y no se envía si no se eligió ninguno de los dos.
+ * en ese orden, y no se envía si no se eligió ninguno de los dos. Un tipo del protocolo viaja como código, pero su
+ * nombre va también en la descripción: es lo que lee la tripulación, que no recibe el código.
  */
-export function detallesDeRespuestas({ paraQuien, tipo, otro, afectados, tipoSuceso }: Respuestas): DetallesAlerta {
+export function detallesDeRespuestas(
+  { paraQuien, tipo, otro, afectados, tipoSuceso }: Respuestas,
+  nombreTipoSuceso: string | null = null,
+): DetallesAlerta {
   const partes: string[] = []
   if (paraQuien) {
     partes.push(textoDe(PARA_QUIEN, paraQuien))
   }
-  if (tipo) {
+  if (tipoSuceso && nombreTipoSuceso) {
+    partes.push(nombreTipoSuceso)
+  } else if (tipo) {
     const texto = textoDe(TIPOS_DE_EMERGENCIA, tipo)
     const detalle = tipo === TIPO_OTRO ? otro.trim() : ''
     partes.push(detalle ? `${texto}: ${detalle}` : texto)

@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather'
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ComponentProps } from 'react'
 import { ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -106,6 +106,12 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
       tiposDelProtocolo.find((tipo) => tipo.codigo === respuestas.tipoSuceso)?.nombre ?? null,
     )
     if (!hayRespuestas(detalles)) {
+      avanzar()
+      return
+    }
+    // Sin señal el envío queda en cola y sale solo al volver: no se deja a la persona trabada en la pregunta.
+    if (!onlineManager.isOnline()) {
+      completar.mutate({ alertaId, detalles })
       avanzar()
       return
     }

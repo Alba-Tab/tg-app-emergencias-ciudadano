@@ -6,6 +6,7 @@ import {
   leerSeguimientoGuardado,
   type SeguimientoGuardado,
 } from './almacen'
+import type { Respuestas } from './preguntas'
 
 export const seguimientoKeys = {
   enCurso: ['seguimiento', 'en-curso'] as const,
@@ -34,6 +35,15 @@ export async function recordarDetallesEnviados(queryClient: QueryClient, alertaI
     return
   }
   await recordarSeguimiento(queryClient, { ...enCurso, detallesEnviados: true })
+}
+
+/** Se pasaron las preguntas fijas: queda lo contestado (o nada, si se omitieron) para no volver a mostrarlas. */
+export async function recordarPasosFijos(queryClient: QueryClient, alertaId: number, respuestas: Respuestas) {
+  const enCurso = queryClient.getQueryData(seguimientoEnCursoQuery().queryKey) ?? (await leerSeguimientoGuardado())
+  if (enCurso?.alertaId !== alertaId) {
+    return
+  }
+  await recordarSeguimiento(queryClient, { ...enCurso, pasosFijosHechos: true, respuestas })
 }
 
 /**

@@ -1,4 +1,5 @@
-import { ScrollView } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { ScrollView, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { Button, Sheet, Text, XStack, YStack } from 'tamagui'
 
 import { MensajeDeCampo } from '@/shared/ui/MensajeDeCampo'
@@ -151,38 +152,125 @@ export function SelectorDeCuando({ abierto, dia, hora, aviso, onCambiar, onCerra
             Para hoy ya no quedan horas. Elige otro día.
           </Text>
         ) : (
-          <ScrollView style={{ maxHeight: 180 }}>
-            <XStack gap={8} flexWrap="wrap">
-              {horas.map((opcion) => {
-                const elegida = opcion === hora && dia != null
-                return (
-                  <YStack
-                    key={opcion}
-                    px={12}
-                    py={8}
-                    rounded={10}
-                    borderWidth={1}
-                    borderColor={elegida ? '$primario' : '$borde'}
-                    bg={elegida ? '$primarioTinte' : 'transparent'}
-                    pressStyle={{ bg: '$fondo' }}
-                    onPress={() => onCambiar(dia ?? diaPorDefecto, opcion)}
-                  >
-                    <Text fontSize={14} fontWeight={elegida ? '600' : '500'} color="$texto" fontFamily="$mono">
-                      {opcion}
-                    </Text>
-                  </YStack>
-                )
-              })}
-            </XStack>
-          </ScrollView>
+          <RuedaDeHora
+            horas={horas}
+            hora={hora}
+            activa={dia != null}
+            onElegir={(opcion) => onCambiar(dia ?? diaPorDefecto, opcion)}
+          />
         )}
 
-        <Button size="$4" chromeless onPress={onCerrar}>
-          <Button.Text color="$textoSecundario" fontSize={15} fontWeight="500">
+        <Button height={52} rounded={14} borderWidth={0} bg="$texto" pressStyle={{ bg: '$textoSecundario' }} onPress={onCerrar}>
+          <Button.Text color="$fondo" fontSize={16} fontWeight="600">
             Listo
           </Button.Text>
         </Button>
       </Sheet.Frame>
     </Sheet>
+  )
+}
+
+/** Alto de cada hora en la rueda. Se ven 5: la elegida en el centro y dos arriba y abajo. */
+const ALTO_FILA = 44
+const FILAS_VISIBLES = 5
+const RELLENO = ALTO_FILA * Math.floor(FILAS_VISIBLES / 2)
+
+type PropsRueda = {
+  horas: string[]
+  hora: string
+  /** Hay un día elegido: la hora cuenta. Con "lo antes posible" la rueda se ve apagada hasta que se mueva. */
+  activa: boolean
+  onElegir: (hora: string) => void
+}
+
+/** Una sola hora a la vista, que se elige deslizando: más simple que una grilla de 29 botones. */
+function RuedaDeHora({ horas, hora, activa, onElegir }: PropsRueda) {
+  const rueda = useRef<ScrollView>(null)
+  const indice = Math.max(0, horas.indexOf(hora))
+
+  useEffect(() => {
+    // Al cambiar de día (o al abrir) la rueda se para en la hora elegida, sin animación.
+    rueda.current?.scrollTo({ y: indice * ALTO_FILA, animated: false })
+  }, [indice, horas.length])
+
+  function alSoltar(evento: NativeSyntheticEvent<NativeScrollEvent>) {
+    const elegido = Math.min(horas.length - 1, Math.max(0, Math.round(evento.nativeEvent.contentOffset.y / ALTO_FILA)))
+    if (horas[elegido] !== hora || !activa) {
+      onElegir(horas[elegido])
+    }
+  }
+
+  function mover(paso: number) {
+    const siguiente = Math.min(horas.length - 1, Math.max(0, indice + paso))
+    onElegir(horas[siguiente])
+  }
+
+  return (
+    <YStack
+      height={ALTO_FILA * FILAS_VISIBLES}
+      rounded={16}
+      borderWidth={1}
+      borderColor="$borde"
+      overflow="hidden"
+      opacity={activa ? 1 : 0.55}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Hora de llegada al destino"
+      accessibilityValue={{ text: hora }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(evento) => mover(evento.nativeEvent.actionName === 'increment' ? 1 : -1)}
+    >
+      <YStack
+        position="absolute"
+        t={RELLENO}
+        l={12}
+        r={12}
+        height={ALTO_FILA}
+        rounded={12}
+        borderWidth={2}
+        borderColor="$primario"
+        bg="$primarioTinte"
+        pointerEvents="none"
+      />
+      <ScrollView
+        ref={rueda}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ALTO_FILA}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingVertical: RELLENO }}
+        onMomentumScrollEnd={alSoltar}
+        onScrollEndDrag={(evento) => {
+          // Sin impulso no hay onMomentumScrollEnd: se elige al soltar.
+          if (evento.nativeEvent.velocity?.y === 0) {
+            alSoltar(evento)
+          }
+        }}
+      >
+        {horas.map((opcion, posicion) => {
+          const elegida = posicion === indice
+          return (
+            <YStack
+              key={opcion}
+              height={ALTO_FILA}
+              items="center"
+              justify="center"
+              onPress={() => {
+                rueda.current?.scrollTo({ y: posicion * ALTO_FILA, animated: true })
+                onElegir(opcion)
+              }}
+            >
+              <Text
+                fontFamily="$mono"
+                fontSize={elegida ? 24 : 18}
+                fontWeight={elegida ? '600' : '400'}
+                color={elegida ? '$texto' : '$textoTenue'}
+              >
+                {opcion}
+              </Text>
+            </YStack>
+          )
+        })}
+      </ScrollView>
+    </YStack>
   )
 }

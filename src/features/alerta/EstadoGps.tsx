@@ -33,13 +33,13 @@ const AVISOS: Record<Exclude<Estado, 'listo'>, { titulo: string; detalle: string
 export function EstadoGps({ estado }: { estado: Estado }) {
   const tema = useTheme()
 
-  // Con GPS todo sigue su curso: basta una línea discreta que confirme que la app ya sabe dónde está.
+  // Con GPS todo sigue su curso: basta una etiqueta verde que confirme que la app ya sabe dónde está.
   if (estado === 'listo') {
     return (
-      <XStack self="center" items="center" gap={6}>
-        <Feather name="map-pin" size={13} color={tema.textoSecundario?.val} />
-        <Text color="$textoSecundario" fontSize={13}>
-          Ya sabemos dónde estás
+      <XStack self="center" items="center" gap={8} px={14} py={8} rounded={999} bg="$disponibleTinte">
+        <Feather name="map-pin" size={16} color={tema.disponibleTexto?.val} />
+        <Text color="$disponibleTexto" fontSize={15} fontWeight="600">
+          Ubicación lista
         </Text>
       </XStack>
     )

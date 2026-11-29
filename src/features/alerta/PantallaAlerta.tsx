@@ -1,9 +1,10 @@
+import Feather from '@expo/vector-icons/Feather'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, H1, Paragraph, Text, XStack, YStack } from 'tamagui'
+import { Button, H1, Paragraph, Text, XStack, YStack, useTheme } from 'tamagui'
 
 import { ciudadanoQuery } from '@/features/acceso/queries'
 import { BotonDemo } from '@/features/demo/BotonDemo'
@@ -29,6 +30,7 @@ const ESPERA_ANTES_DE_OFRECER_EL_MAPA_MS = 3000
  */
 export function PantallaAlerta() {
   const margenes = useSafeAreaInsets()
+  const tema = useTheme()
   const queryClient = useQueryClient()
   const ciudadano = useQuery(ciudadanoQuery()).data
   const estadoGps = useQuery(estadoGpsQuery())
@@ -107,41 +109,56 @@ export function PantallaAlerta() {
     <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
       <YStack flex={1} bg="$fondo" px={24} pt={margenes.top + 16} pb={margenes.bottom + 20} gap={20}>
         <XStack items="center" justify="space-between">
-          <MarcaSga tamano={32} />
+          <XStack items="center" gap={10}>
+            <MarcaSga tamano={36} />
+            <Text color="$texto" fontSize={17} fontWeight="600">
+              Emergencias
+            </Text>
+          </XStack>
           {DEMO ? <BotonDemo /> : null}
         </XStack>
 
         {estadoGps.data ? <EstadoGps estado={estadoGps.data} /> : null}
 
-        <YStack flex={1} items="center" justify="center" gap={24} minH={420}>
-          <YStack items="center" gap={8}>
-            <H1 color="$texto" fontSize={26} lineHeight={32} fontWeight="600" text="center">
+        <YStack flex={1} items="center" justify="center" gap={24}>
+          <YStack items="center" gap={10}>
+            <H1 color="$texto" fontSize={30} lineHeight={36} fontWeight="600" text="center">
               ¿Necesitas una ambulancia?
             </H1>
-            <Paragraph color="$textoSecundario" fontSize={16} lineHeight={24} text="center" maxW={300}>
-              Toca el botón tres veces seguidas. Tu ubicación viaja sola, no tienes que escribir nada.
+            <Paragraph color="$textoSecundario" fontSize={17} lineHeight={25} text="center" maxW={320}>
+              Toca el botón 3 veces seguidas. Tu ubicación se envía sola, no tienes que escribir nada.
             </Paragraph>
           </YStack>
 
           <BotonPedirAyuda buscando={buscandoUbicacion} enviando={enviando} onCompletar={pedirAyuda} />
 
-          <YStack self="stretch" items="center" gap={12} minH={44}>
-            {rechazada ? <AvisoAlertaNoEnviada reintentando={enviando} onReintentar={reintentar} /> : null}
-            {aviso ? (
-              <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20} text="center" aria-live="polite">
-                {aviso}
-              </Paragraph>
-            ) : null}
-            {/* PB-02 R2: si el GPS tarda, la salida al mapa se ofrece ya, sin esperar a que se rinda solo. */}
-            {ofrecerMapa ? (
-              <Button height={44} rounded={14} chromeless onPress={irAlMapa}>
-                <Button.Text color="$primario" fontSize={15} fontWeight="600">
-                  Marcar dónde estoy en el mapa
-                </Button.Text>
-              </Button>
-            ) : null}
-          </YStack>
+          {/* Solo ocupa lugar cuando tiene algo: en un teléfono bajo, ese hueco empujaba el botón debajo de las pestañas. */}
+          {rechazada || aviso || ofrecerMapa ? (
+            <YStack self="stretch" items="center" gap={12}>
+              {rechazada ? <AvisoAlertaNoEnviada reintentando={enviando} onReintentar={reintentar} /> : null}
+              {aviso ? (
+                <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20} text="center" aria-live="polite">
+                  {aviso}
+                </Paragraph>
+              ) : null}
+              {/* PB-02 R2: si el GPS tarda, la salida al mapa se ofrece ya, sin esperar a que se rinda solo. */}
+              {ofrecerMapa ? (
+                <Button height={44} rounded={14} chromeless onPress={irAlMapa}>
+                  <Button.Text color="$primario" fontSize={15} fontWeight="600">
+                    Marcar dónde estoy en el mapa
+                  </Button.Text>
+                </Button>
+              ) : null}
+            </YStack>
+          ) : null}
         </YStack>
+
+        <XStack items="flex-start" gap={10} p={14} rounded={12} borderWidth={1} borderColor="$borde" bg="$superficie">
+          <Feather name="lock" size={18} color={tema.textoSecundario?.val} style={{ marginTop: 1 }} />
+          <Paragraph flex={1} color="$textoSecundario" fontSize={14} lineHeight={20}>
+            Solo la central y la unidad que te atiende ven tu ubicación.
+          </Paragraph>
+        </XStack>
 
         {ciudadano ? (
           <YStack items="center" gap={2}>

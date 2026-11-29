@@ -1,7 +1,12 @@
 import Feather from '@expo/vector-icons/Feather'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { ReactNode } from 'react'
 import { Button, H1, Paragraph, XStack, YStack, useTheme } from 'tamagui'
 
+import { BotonPrincipal } from '@/shared/ui/BotonPrincipal'
+
 import type { EstadoIncidente } from './api'
+import { DIAS_DE_RETENCION } from './NotaUsoDeDatos'
 import { volverAlInicio } from './navegacion'
 
 /**
@@ -17,47 +22,94 @@ const DETALLES: Partial<Record<EstadoIncidente, string>> = {
 /** PB-06 R4 y CA-07: el incidente llegó a un estado final y el seguimiento terminó. */
 export function HojaConcluida({ estado }: { estado: EstadoIncidente }) {
   const tema = useTheme()
-  const detalle = DETALLES[estado] ?? 'El caso se cerró.'
   const atendido = estado === 'ATENDIDO'
 
   return (
-    <YStack gap={16}>
-      <XStack items="center" gap={12}>
+    <CierreDelCaso
+      icono={atendido ? 'check' : 'flag'}
+      positivo={atendido}
+      titulo="Servicio concluido"
+      detalle={DETALLES[estado] ?? 'El caso se cerró.'}
+      // Cerrar por falsa alarma no es un reproche a quien pidió ayuda: avisar estuvo bien.
+      nota={
+        estado === 'FALSA_ALARMA'
+          ? 'Hiciste bien en avisar. Dejamos de seguir la ubicación de las unidades.'
+          : 'Dejamos de seguir la ubicación de las unidades.'
+      }
+      // C6: el caso terminó bien o mal, pero terminó: salida oscura y lo que pasa con lo que mandó.
+      oscuro
+      alPie={
+        <XStack items="center" gap={10} p={14} rounded={14} borderWidth={1} borderColor="$borde" bg="$superficie">
+          <Feather name="lock" size={16} color={tema.textoSecundario?.val} />
+          <Paragraph flex={1} color="$textoSecundario" fontSize={14} lineHeight={20}>
+            {`Tus audios y fotos se guardan ${DIAS_DE_RETENCION} días y después se borran.`}
+          </Paragraph>
+        </XStack>
+      }
+    />
+  )
+}
+
+type PropsCierre = {
+  icono: 'check' | 'flag'
+  positivo: boolean
+  titulo: string
+  detalle: string
+  nota: string
+  /** Botón oscuro en vez del rojo: el rojo queda para pedir ayuda (C6). */
+  oscuro?: boolean
+  /** Algo más debajo del mensaje, como la nota de qué se guarda. */
+  alPie?: ReactNode
+}
+
+/** Fin del caso para este teléfono: el mensaje al centro y una sola salida, volver al inicio. */
+export function CierreDelCaso({ icono, positivo, titulo, detalle, nota, oscuro = false, alPie }: PropsCierre) {
+  const tema = useTheme()
+  const margenes = useSafeAreaInsets()
+
+  return (
+    <YStack flex={1}>
+      <YStack flex={1} items="center" justify="center" gap={16} px={32}>
         <YStack
-          width={52}
-          height={52}
-          shrink={0}
+          width={88}
+          height={88}
           rounded={999}
-          bg={atendido ? '$disponibleTinte' : '$fueraServicioTinte'}
+          bg={positivo ? '$disponibleTinte' : '$fueraServicioTinte'}
           items="center"
           justify="center"
         >
           <Feather
-            name={atendido ? 'check' : 'flag'}
-            size={26}
-            color={atendido ? tema.disponibleTexto?.val : tema.fueraServicioTexto?.val}
+            name={icono}
+            size={44}
+            color={positivo ? tema.disponibleTexto?.val : tema.fueraServicioTexto?.val}
           />
         </YStack>
-        <H1 color="$texto" fontSize={24} lineHeight={30} fontWeight="600" flex={1}>
-          Servicio concluido
+        <H1 color="$texto" fontSize={28} lineHeight={34} fontWeight="600" text="center">
+          {titulo}
         </H1>
-      </XStack>
-
-      <Paragraph color="$texto" fontSize={16} lineHeight={24}>
-        {detalle}
-      </Paragraph>
-      {/* Cerrar por falsa alarma no es un reproche a quien pidió ayuda: avisar estuvo bien. */}
-      <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20}>
-        {estado === 'FALSA_ALARMA'
-          ? 'Hiciste bien en avisar. Dejamos de seguir la ubicación de las unidades.'
-          : 'Dejamos de seguir la ubicación de las unidades.'}
-      </Paragraph>
-
-      <Button height={52} rounded={14} bg="$superficie" borderColor="$bordeFuerte" onPress={volverAlInicio}>
-        <Button.Text color="$texto" fontSize={16} fontWeight="500">
-          Volver al inicio
-        </Button.Text>
-      </Button>
+        <Paragraph color="$texto" fontSize={17} lineHeight={25} fontWeight="500" text="center">
+          {detalle}
+        </Paragraph>
+        <Paragraph color="$textoSecundario" fontSize={15} lineHeight={22} text="center">
+          {nota}
+        </Paragraph>
+        {alPie ? <YStack self="stretch" mt={8}>{alPie}</YStack> : null}
+      </YStack>
+      <YStack px={20} pb={margenes.bottom + 20}>
+        {oscuro ? (
+          <Button height={56} rounded={14} borderWidth={0} bg="$texto" pressStyle={{ bg: '$textoSecundario' }} onPress={volverAlInicio}>
+            <Button.Text color="$fondo" fontSize={18} fontWeight="600">
+              Volver al inicio
+            </Button.Text>
+          </Button>
+        ) : (
+          <BotonPrincipal onPress={volverAlInicio}>
+            <Button.Text color="$primarioTexto" fontSize={18} fontWeight="600">
+              Volver al inicio
+            </Button.Text>
+          </BotonPrincipal>
+        )}
+      </YStack>
     </YStack>
   )
 }

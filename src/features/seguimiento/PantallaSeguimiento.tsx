@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Paragraph, Text, XStack, YStack, useTheme, useToastController } from 'tamagui'
 
 import { FormularioDelSuceso } from '@/features/formulario/FormularioDelSuceso'
+import { tiposDeSucesoQuery } from '@/features/formulario/queries'
 import type { MotivoRetiro } from '@/features/alerta/api'
 import { retirarPedidoMutation } from '@/features/alerta/queries'
 import type { Coordenadas } from '@/features/alerta/ubicacion'
@@ -22,9 +23,9 @@ import { HojaBuscando } from './HojaBuscando'
 import { HojaConcluida } from './HojaConcluida'
 import { HojaPedidoRetirado } from './HojaPedidoRetirado'
 import { HojaUnidades } from './HojaUnidades'
-import { LoQueContaste } from './LoQueContaste'
+import { LoQueContaste, textoDelTipo } from './LoQueContaste'
 import { MapaSeguimiento } from './MapaSeguimiento'
-import { PasoEvidencias } from './PasoEvidencias'
+import { LoQueEnviaste, PasoEvidencias } from './PasoEvidencias'
 import { PasosFijos } from './PasosFijos'
 import { SIN_RESPUESTAS } from './preguntas'
 import { olvidarSeguimiento, seguimientoEnCursoQuery } from './queries'
@@ -61,6 +62,7 @@ export function PantallaSeguimiento() {
   const { cargando, error, seguimiento } = useSeguimiento(Number(parametros.incidenteId), { escuchar: !retirado })
   const vista = vistaDeSeguimiento(seguimiento, { retirado })
   const guardado = useQuery(seguimientoEnCursoQuery())
+  const tiposDeSuceso = useQuery(tiposDeSucesoQuery()).data ?? []
   const [retirando, setRetirando] = useState(false)
   const [verMapa, setVerMapa] = useState(false)
   const [cambiandoRespuestas, setCambiandoRespuestas] = useState(false)
@@ -159,7 +161,8 @@ export function PantallaSeguimiento() {
                 </YStack>
               ) : null}
               <ScrollView
-                contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 18, paddingBottom: margenes.bottom + 20 }}
+                style={{ flex: 1 }}
+                contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 }}
                 keyboardShouldPersistTaps="handled"
               >
                 {vista.tipo === 'acudiendo' ? (
@@ -170,7 +173,6 @@ export function PantallaSeguimiento() {
                 ) : (
                   <HojaBuscando
                     enviadaEn={parametros.enviadaEn}
-                    origen={parametros.origen}
                     conectando={cargando}
                     sinTiempoReal={error}
                     ahora={ahora}
@@ -185,7 +187,14 @@ export function PantallaSeguimiento() {
                     onCambiar={() => setCambiandoRespuestas(true)}
                   />
                 ) : null}
-                {puedePreguntar ? <FormularioDelSuceso alertaId={alertaId} soloSinResponder={enCamino} /> : null}
+                {puedePreguntar ? (
+                  <FormularioDelSuceso
+                    alertaId={alertaId}
+                    soloSinResponder={enCamino}
+                    tipo={textoDelTipo(delCaso?.respuestas, tiposDeSuceso)}
+                  />
+                ) : null}
+                {alertaValida ? <LoQueEnviaste alertaId={alertaId} /> : null}
 
                 {vista.tipo === 'acudiendo' && !enCamino ? (
                   <XStack gap={10} p={14} rounded={12} bg="$fueraServicioTinte">
@@ -193,22 +202,27 @@ export function PantallaSeguimiento() {
                     <Paragraph flex={1} color="$fueraServicioTexto" fontSize={14} lineHeight={20}>
                       {vista.etapa === 'EN_EL_LUGAR'
                         ? 'La unidad ya está contigo: las preguntas se cerraron. Puedes seguir mandando audio o foto.'
-                        : 'Las preguntas se cerraron. Puedes seguir mandando audio o foto mientras el caso siga abierto.'}
+                        : 'Cuando lleguen, verás "Llegaron al destino". Dejamos de seguir la ubicación de la unidad al concluir.'}
                     </Paragraph>
                   </XStack>
                 ) : null}
 
-                {puedeMostrar ? <PasoEvidencias alertaId={alertaId} /> : null}
-
-                {/* Retirar el pedido no corta el viaje de nadie: si hay unidad en camino, ella decide. */}
-                {puedeRetirar ? (
-                  <Button height={44} chromeless onPress={() => setRetirando(true)}>
-                    <Button.Text color="$textoSecundario" fontSize={15} fontWeight="600" textDecorationLine="underline">
-                      Ya no necesito ayuda
-                    </Button.Text>
-                  </Button>
-                ) : null}
               </ScrollView>
+
+              {/* Fijo abajo, como en el diseño: mandar audio o foto y retirar el pedido siempre a mano. */}
+              {puedeMostrar || puedeRetirar ? (
+                <YStack gap={4} px={20} pt={12} pb={margenes.bottom + 8} bg="$fondo">
+                  {puedeMostrar ? <PasoEvidencias alertaId={alertaId} conTitulo={aunSeAceptanDetalles} /> : null}
+                  {/* Retirar el pedido no corta el viaje de nadie: si hay unidad en camino, ella decide. */}
+                  {puedeRetirar ? (
+                    <Button height={44} chromeless onPress={() => setRetirando(true)}>
+                      <Button.Text color="$textoSecundario" fontSize={15} fontWeight="600" textDecorationLine="underline">
+                        Ya no necesito ayuda
+                      </Button.Text>
+                    </Button>
+                  ) : null}
+                </YStack>
+              ) : null}
             </>
           )}
         </YStack>

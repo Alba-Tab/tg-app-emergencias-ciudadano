@@ -4,13 +4,13 @@ import type { VistaSeguimiento } from './vista'
 
 const PASOS = ['Enviada', 'En camino', 'En el lugar', 'Concluido'] as const
 
-/** Cuántos pasos ya se cumplieron y cuál está en marcha (`null` si ninguno: se espera que alguien tome el caso). */
+/** Cuántos pasos ya se cumplieron y cuál está en marcha (`null` si ninguno). */
 function avance(vista: VistaSeguimiento): { hechos: number; enMarcha: number | null } {
   if (vista.tipo === 'concluido' || vista.tipo === 'retirado') {
     return { hechos: 4, enMarcha: null }
   }
   if (vista.tipo === 'buscando') {
-    return { hechos: 1, enMarcha: null }
+    return { hechos: 1, enMarcha: 1 }
   }
   return vista.etapa === 'EN_CAMINO' ? { hechos: 1, enMarcha: 1 } : { hechos: 3, enMarcha: null }
 }
@@ -32,7 +32,8 @@ export function BarraDeProgreso({ vista }: { vista: VistaSeguimiento }) {
               fontSize={12}
               fontWeight={hecho || actual ? '600' : '400'}
             >
-              {paso}
+              {/* Mientras nadie tomó el caso, el segundo paso es la búsqueda, no el viaje. */}
+              {indice === 1 && vista.tipo === 'buscando' ? 'Buscando' : paso}
             </Text>
           </YStack>
         )

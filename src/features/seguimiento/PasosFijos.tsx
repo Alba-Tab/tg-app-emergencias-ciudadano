@@ -92,7 +92,10 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
       recordarPasosFijos(queryClient, alertaId, finales).catch(() => {})
       onTerminar()
     }
-    const detalles = detallesDeRespuestas(finales)
+    const detalles = detallesDeRespuestas(
+      finales,
+      tiposDelProtocolo.find((tipo) => tipo.codigo === finales.tipoSuceso)?.nombre ?? null,
+    )
     if (!hayRespuestas(detalles)) {
       listo()
       return

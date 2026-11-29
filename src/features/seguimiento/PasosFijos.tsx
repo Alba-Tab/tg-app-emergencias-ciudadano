@@ -37,6 +37,23 @@ const ICONOS_TIPO: Record<IdTipoEmergencia, NombreIcono> = {
   OTRO: 'dots-horizontal',
 }
 
+/** Los tipos del protocolo los nombra la central: el icono sale de palabras de su nombre, y si no calza, uno genérico. */
+const ICONOS_POR_PALABRA: [RegExp, NombreIcono][] = [
+  [/accidente|tr[aá]nsito|choque/i, 'car'],
+  [/ca[ií]da/i, 'arrow-down-bold-outline'],
+  [/pecho|coraz[oó]n|card/i, 'heart-pulse'],
+  [/respir|ahog/i, 'lungs'],
+  [/desmay|inconsciente/i, 'sleep'],
+  [/sangr|herida|corte/i, 'water-outline'],
+  [/quemad|fuego|incendio/i, 'fire'],
+  [/parto|embaraz/i, 'baby-carriage'],
+  [/convuls/i, 'head-flash-outline'],
+]
+
+function iconoDeTipo(nombre: string): NombreIcono {
+  return ICONOS_POR_PALABRA.find(([patron]) => patron.test(nombre))?.[1] ?? 'alert-circle-outline'
+}
+
 const TOTAL_PASOS = 3
 
 type Props = {
@@ -197,7 +214,7 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
                   <Mosaico
                     key={tipo.codigo}
                     texto={tipo.nombre}
-                    icono="alert-circle-outline"
+                    icono={iconoDeTipo(tipo.nombre)}
                     elegido={respuestas.tipoSuceso === tipo.codigo}
                     onPress={() => cambiar({ tipoSuceso: tipo.codigo })}
                   />
@@ -321,7 +338,7 @@ function Mosaico({ texto, icono, elegido, ancho = false, etiqueta, onPress }: Pr
       unstyled
       width={ancho ? '100%' : '48%'}
       grow={ancho ? 0 : 1}
-      height={ancho ? 64 : 92}
+      minH={ancho ? 64 : 92}
       p={14}
       rounded={16}
       borderWidth={elegido ? 2 : 1}

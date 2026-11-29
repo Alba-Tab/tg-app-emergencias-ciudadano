@@ -115,14 +115,18 @@ export function PantallaAlerta() {
               Emergencias
             </Text>
           </XStack>
-          {DEMO ? <BotonDemo /> : null}
+          {/* Con GPS, la etiqueta va arriba a la derecha y no en su propia fila: así el botón entra entero en un teléfono bajo. */}
+          <XStack items="center" gap={8}>
+            {estadoGps.data === 'listo' ? <EstadoGps estado="listo" /> : null}
+            {DEMO ? <BotonDemo /> : null}
+          </XStack>
         </XStack>
 
-        {estadoGps.data ? <EstadoGps estado={estadoGps.data} /> : null}
+        {estadoGps.data && estadoGps.data !== 'listo' ? <EstadoGps estado={estadoGps.data} /> : null}
 
-        <YStack flex={1} items="center" justify="center" gap={24} minH={420}>
-          <YStack items="center" gap={10}>
-            <H1 color="$texto" fontSize={30} lineHeight={36} fontWeight="600" text="center">
+        <YStack flex={1} items="center" justify="center" gap={20}>
+          <YStack items="center" gap={8}>
+            <H1 color="$texto" fontSize={28} lineHeight={34} fontWeight="600" text="center">
               ¿Necesitas una ambulancia?
             </H1>
             <Paragraph color="$textoSecundario" fontSize={17} lineHeight={25} text="center" maxW={320}>
@@ -132,22 +136,25 @@ export function PantallaAlerta() {
 
           <BotonPedirAyuda buscando={buscandoUbicacion} enviando={enviando} onCompletar={pedirAyuda} />
 
-          <YStack self="stretch" items="center" gap={12} minH={44}>
-            {rechazada ? <AvisoAlertaNoEnviada reintentando={enviando} onReintentar={reintentar} /> : null}
-            {aviso ? (
-              <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20} text="center" aria-live="polite">
-                {aviso}
-              </Paragraph>
-            ) : null}
-            {/* PB-02 R2: si el GPS tarda, la salida al mapa se ofrece ya, sin esperar a que se rinda solo. */}
-            {ofrecerMapa ? (
-              <Button height={44} rounded={14} chromeless onPress={irAlMapa}>
-                <Button.Text color="$primario" fontSize={15} fontWeight="600">
-                  Marcar dónde estoy en el mapa
-                </Button.Text>
-              </Button>
-            ) : null}
-          </YStack>
+          {/* Solo ocupa lugar cuando tiene algo: en un teléfono bajo, ese hueco empujaba el botón debajo de las pestañas. */}
+          {rechazada || aviso || ofrecerMapa ? (
+            <YStack self="stretch" items="center" gap={12}>
+              {rechazada ? <AvisoAlertaNoEnviada reintentando={enviando} onReintentar={reintentar} /> : null}
+              {aviso ? (
+                <Paragraph color="$textoSecundario" fontSize={14} lineHeight={20} text="center" aria-live="polite">
+                  {aviso}
+                </Paragraph>
+              ) : null}
+              {/* PB-02 R2: si el GPS tarda, la salida al mapa se ofrece ya, sin esperar a que se rinda solo. */}
+              {ofrecerMapa ? (
+                <Button height={44} rounded={14} chromeless onPress={irAlMapa}>
+                  <Button.Text color="$primario" fontSize={15} fontWeight="600">
+                    Marcar dónde estoy en el mapa
+                  </Button.Text>
+                </Button>
+              ) : null}
+            </YStack>
+          ) : null}
         </YStack>
 
         <XStack items="flex-start" gap={10} p={14} rounded={12} borderWidth={1} borderColor="$borde" bg="$superficie">

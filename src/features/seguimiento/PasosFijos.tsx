@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather'
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ComponentProps } from 'react'
 import { ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -61,7 +61,7 @@ type Props = {
   enviadaEn?: string
   /** Cómo va el caso, en minúscula: "buscando unidad", "unidad en camino". */
   estadoDelCaso: string
-  /** Lo contestado antes, si se vuelve a abrir desde "Lo que contaste" para cambiarlo. */
+  /** Lo ya contestado si la app se cerró a mitad: se sigue desde la primera pregunta sin respuesta. */
   inicial: Respuestas
   onTerminar: () => void
   onVerMapa: () => void
@@ -69,9 +69,9 @@ type Props = {
 }
 
 /**
- * PB-02 R3: para quién, qué pasó y cuántas personas, una pregunta por pantalla y todo opcional. La alerta ya salió:
- * esto solo agrega datos. Al terminar sale todo en un solo envío a `POST /alertas/{alertaId}/detalles`, que el servidor
- * acepta otra vez (para cambiarlo) mientras ninguna unidad haya llegado.
+ * PB-02 R3: para quién, qué pasó y cuántas personas, una pregunta por pantalla. La alerta ya salió: esto agrega los
+ * datos que la central necesita para decidir, así que las tres se contestan y no se puede volver atrás. Cada respuesta
+ * va a `POST /alertas/{alertaId}/detalles` al pasar a la siguiente.
  */
 export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerminar, onVerMapa, onRetirar }: Props) {
   const margenes = useSafeAreaInsets()
@@ -80,84 +80,66 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
   const completar = useMutation(completarDetallesMutation(queryClient))
   // Si la central publicó su protocolo, "qué pasó" se elige entre sus tipos de suceso. Si no, queda la lista de siempre.
   const tiposDelProtocolo = useQuery(tiposDeSucesoQuery()).data ?? []
-  const [paso, setPaso] = useState(0)
+  const [paso, setPaso] = useState(() => primeraSinResponder(inicial))
   const [respuestas, setRespuestas] = useState<Respuestas>(inicial)
 
   function cambiar(parcial: Partial<Respuestas>) {
     setRespuestas((antes) => ({ ...antes, ...parcial }))
   }
 
-  function terminar(finales: Respuestas) {
-    const listo = () => {
-      recordarPasosFijos(queryClient, alertaId, finales).catch(() => {})
-      onTerminar()
+  /**
+   * Cada respuesta sale al servidor al pasar a la siguiente y ya no se cambia: el incidente se queda con el primer
+   * tipo de suceso que recibe y los afectados solo suben. Si la app se cierra a mitad, lo enviado no se pierde.
+   */
+  function siguiente() {
+    const ultima = paso === TOTAL_PASOS - 1
+    const avanzar = () => {
+      recordarPasosFijos(queryClient, alertaId, respuestas, ultima).catch(() => {})
+      if (ultima) {
+        onTerminar()
+      } else {
+        setPaso(paso + 1)
+      }
     }
     const detalles = detallesDeRespuestas(
-      finales,
-      tiposDelProtocolo.find((tipo) => tipo.codigo === finales.tipoSuceso)?.nombre ?? null,
+      respuestas,
+      tiposDelProtocolo.find((tipo) => tipo.codigo === respuestas.tipoSuceso)?.nombre ?? null,
     )
     if (!hayRespuestas(detalles)) {
-      listo()
+      avanzar()
+      return
+    }
+    // Sin señal el envío queda en cola y sale solo al volver: no se deja a la persona trabada en la pregunta.
+    if (!onlineManager.isOnline()) {
+      completar.mutate({ alertaId, detalles })
+      avanzar()
       return
     }
     completar.mutate(
       { alertaId, detalles },
       {
-        onSuccess: listo,
+        onSuccess: avanzar,
         // 409: una unidad ya llegó o el caso cerró. Los datos ya no hacen falta y la espera sigue igual.
         onError: (error) => {
           if (error instanceof ErrorApi && error.status === 409) {
-            listo()
+            recordarPasosFijos(queryClient, alertaId, respuestas, true).catch(() => {})
+            onTerminar()
           }
         },
       },
     )
   }
 
-  function siguiente(finales: Respuestas = respuestas) {
-    if (paso < TOTAL_PASOS - 1) {
-      setPaso(paso + 1)
-    } else {
-      terminar(finales)
-    }
-  }
-
-  function omitir() {
-    const sinEsta: Partial<Respuestas> =
-      paso === 0 ? { paraQuien: null } : paso === 1 ? { tipo: null, otro: '', tipoSuceso: null } : { afectados: null }
-    const finales = { ...respuestas, ...sinEsta }
-    setRespuestas(finales)
-    siguiente(finales)
-  }
-
   const enviando = completar.isPending
+  // Son esenciales para el caso: no hay "Omitir" y no se avanza sin contestar.
+  const respondida = estaRespondida(respuestas, paso)
 
   return (
     <YStack flex={1} bg="$fondo" pt={margenes.top}>
       <XStack items="center" gap={12} px={20} pt={12} pb={10}>
-        {paso > 0 ? (
-          <Button
-            width={44}
-            height={44}
-            rounded={12}
-            p={0}
-            borderWidth={1}
-            borderColor="$borde"
-            bg="$superficie"
-            aria-label="Volver a la pregunta anterior"
-            onPress={() => setPaso(paso - 1)}
-          >
-            <Feather name="chevron-left" size={22} color={tema.texto?.val} />
-          </Button>
-        ) : null}
-        <Text flex={1} color="$textoSecundario" fontSize={16} fontWeight="600">
+        <Text flex={1} color="$textoSecundario" fontSize={16} fontWeight="600" lineHeight={44}>
           {`Pregunta ${paso + 1} de ${TOTAL_PASOS}`}
         </Text>
-        <Button chromeless height={44} px={8} disabled={enviando} onPress={omitir}>
-          <Button.Text color="$textoSecundario" fontSize={16} fontWeight="600">
-            Omitir
-          </Button.Text>
-        </Button>
       </XStack>
       <XStack gap={4} px={20} aria-hidden>
         {Array.from({ length: TOTAL_PASOS }, (_, indice) => (
@@ -210,7 +192,7 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
             </YStack>
           </Pregunta>
         ) : paso === 1 ? (
-          <Pregunta titulo="¿Qué pasó?" detalle="Elige lo más parecido. Puedes cambiarlo después.">
+          <Pregunta titulo="¿Qué pasó?" detalle="Elige lo más parecido.">
             {tiposDelProtocolo.length > 0 ? (
               <XStack flexWrap="wrap" gap={10} role="radiogroup" aria-label="Qué pasó">
                 {tiposDelProtocolo.map((tipo) => (
@@ -277,11 +259,12 @@ export function PasosFijos({ alertaId, enviadaEn, estadoDelCaso, inicial, onTerm
       <YStack gap={8} px={20} pt={12} pb={margenes.bottom + 16} borderTopWidth={1} borderColor="$borde" bg="$fondo">
         {completar.isError && !(completar.error instanceof ErrorApi && completar.error.status === 409) ? (
           <Paragraph color="$enAtencionTexto" fontSize={14} lineHeight={20} text="center" role="alert">
-            No se pudieron enviar los datos. Vuelve a intentarlo u omite.
+            No se pudo enviar tu respuesta. Vuelve a intentarlo.
           </Paragraph>
         ) : null}
         <BotonPrincipal
-          disabled={enviando}
+          disabled={enviando || !respondida}
+          opacity={respondida ? 1 : 0.5}
           icon={enviando ? <Spinner color="$primarioTexto" /> : undefined}
           aria-busy={enviando}
           onPress={() => siguiente()}
@@ -381,4 +364,23 @@ function Mosaico({ texto, icono, elegido, ancho = false, etiqueta, onPress }: Pr
       ) : null}
     </Button>
   )
+}
+
+/** Si la pregunta de ese paso ya tiene respuesta. "Otro" cuenta solo con algo escrito. */
+function estaRespondida(respuestas: Respuestas, paso: number): boolean {
+  if (paso === 0) {
+    return respuestas.paraQuien !== null
+  }
+  if (paso === 1) {
+    return (
+      respuestas.tipoSuceso !== null ||
+      (respuestas.tipo !== null && (respuestas.tipo !== TIPO_OTRO || respuestas.otro.trim().length > 0))
+    )
+  }
+  return respuestas.afectados !== null
+}
+
+function primeraSinResponder(respuestas: Respuestas): number {
+  const indice = [0, 1, 2].find((paso) => !estaRespondida(respuestas, paso))
+  return indice ?? TOTAL_PASOS - 1
 }

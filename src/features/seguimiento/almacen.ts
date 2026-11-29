@@ -15,11 +15,9 @@ export type SeguimientoGuardado = {
   latitud: number
   longitud: number
   origen: OrigenUbicacion
-  /** Los detalles opcionales ya salieron (PB-02 R3): al volver al caso no se preguntan ni se envían otra vez. */
-  detallesEnviados?: boolean
-  /** Las 3 preguntas fijas ya se pasaron, contestadas u omitidas: al volver al caso se va directo a la espera. */
+  /** Las 3 preguntas fijas ya se contestaron: al volver al caso se va directo a la espera. */
   pasosFijosHechos?: boolean
-  /** Lo que se contestó en las preguntas fijas, para mostrarlo en "Lo que contaste" y poder cambiarlo. */
+  /** Lo contestado en las preguntas fijas: para "Lo que contaste" y para seguir donde quedó si se cerró la app. */
   respuestas?: Respuestas
 }
 

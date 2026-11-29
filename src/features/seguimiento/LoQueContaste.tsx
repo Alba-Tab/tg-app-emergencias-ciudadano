@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, Text, XStack, YStack } from 'tamagui'
+import { Text, XStack, YStack } from 'tamagui'
 
 import { preguntasDeAlertaQuery, tiposDeSucesoQuery } from '@/features/formulario/queries'
 
@@ -10,8 +10,6 @@ const TEXTO_RESPUESTA = { SI: 'Sí', NO: 'No', NO_SE: 'No sé' } as const
 type Props = {
   alertaId: number
   respuestas: Respuestas | undefined
-  /** `null` cuando ya no se puede cambiar: una unidad llegó. */
-  onCambiar: (() => void) | null
 }
 
 /** Qué pasó, en palabras: el tipo del protocolo de la central, o el de la lista fija si no había protocolo. */
@@ -27,7 +25,7 @@ export function textoDelTipo(respuestas: Respuestas | undefined, tipos: { codigo
 }
 
 /** Lo que el ciudadano contó, en etiquetas: las 3 preguntas fijas y lo que respondió a las de la central. */
-export function LoQueContaste({ alertaId, respuestas, onCambiar }: Props) {
+export function LoQueContaste({ alertaId, respuestas }: Props) {
   const tipos = useQuery(tiposDeSucesoQuery()).data ?? []
   const preguntas = useQuery(preguntasDeAlertaQuery(alertaId)).data ?? []
 
@@ -46,7 +44,7 @@ export function LoQueContaste({ alertaId, respuestas, onCambiar }: Props) {
   }
   const visibles = etiquetas.filter(Boolean)
 
-  if (visibles.length === 0 && !onCambiar) {
+  if (visibles.length === 0) {
     return null
   }
 
@@ -56,13 +54,6 @@ export function LoQueContaste({ alertaId, respuestas, onCambiar }: Props) {
         <Text color="$texto" fontSize={15} fontWeight="600">
           Lo que contaste
         </Text>
-        {onCambiar ? (
-          <Button chromeless height={36} px={4} onPress={onCambiar}>
-            <Button.Text color="$primarioPresionado" fontSize={15} fontWeight="600" textDecorationLine="underline">
-              {visibles.length > 0 ? 'Cambiar' : 'Contar'}
-            </Button.Text>
-          </Button>
-        ) : null}
       </XStack>
       {visibles.length > 0 ? (
         <XStack flexWrap="wrap" gap={6}>

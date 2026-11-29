@@ -1,6 +1,6 @@
 import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 
-import { olvidarSeguimiento, recordarDetallesEnviados } from '@/features/seguimiento/queries'
+import { olvidarSeguimiento } from '@/features/seguimiento/queries'
 
 import { alertaApi, type CrearAlerta, type DetallesAlerta, type RetirarPedido } from './api'
 import { consultarEstadoGps } from './ubicacion'
@@ -33,16 +33,14 @@ export type CompletarDetalles = {
 }
 
 /**
- * `POST /alertas/{alertaId}/detalles`, una sola vez con todo lo contestado. Al salir bien se anota en el caso guardado,
- * aunque la pantalla ya no esté, para que al reabrir la app no se pregunte ni se envíe otra vez.
+ * `POST /alertas/{alertaId}/detalles` con lo contestado hasta ahora: sale una vez por cada pregunta fija. Qué ya se
+ * contestó lo guarda el caso (`recordarPasosFijos`), no este envío.
  */
 export const completarDetallesMutation = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: ['alertas', 'detalles'],
     mutationFn: ({ alertaId, detalles }: CompletarDetalles) => alertaApi.completarDetalles(alertaId, detalles),
     onSuccess: (_alerta, { alertaId }) => {
-      // Sin esperar ni propagar: si el teléfono no logra guardarlo, el envío igual salió bien.
-      recordarDetallesEnviados(queryClient, alertaId).catch(() => {})
       // Con el tipo de suceso declarado aparecen sus preguntas.
       void queryClient.invalidateQueries({ queryKey: formularioKeys.preguntas(alertaId) })
     },

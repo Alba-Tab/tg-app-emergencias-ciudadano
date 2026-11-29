@@ -28,22 +28,18 @@ export function recordarSeguimiento(queryClient: QueryClient, seguimiento: Segui
   return guardarSeguimiento(seguimiento)
 }
 
-/** Los detalles de la alerta ya salieron: queda anotado en el caso guardado, si sigue siendo el de esa alerta. */
-export async function recordarDetallesEnviados(queryClient: QueryClient, alertaId: number) {
+/** Guarda lo contestado de las preguntas fijas; `hechas` cuando ya se contestó la última y no se vuelven a mostrar. */
+export async function recordarPasosFijos(
+  queryClient: QueryClient,
+  alertaId: number,
+  respuestas: Respuestas,
+  hechas = true,
+) {
   const enCurso = queryClient.getQueryData(seguimientoEnCursoQuery().queryKey) ?? (await leerSeguimientoGuardado())
   if (enCurso?.alertaId !== alertaId) {
     return
   }
-  await recordarSeguimiento(queryClient, { ...enCurso, detallesEnviados: true })
-}
-
-/** Se pasaron las preguntas fijas: queda lo contestado (o nada, si se omitieron) para no volver a mostrarlas. */
-export async function recordarPasosFijos(queryClient: QueryClient, alertaId: number, respuestas: Respuestas) {
-  const enCurso = queryClient.getQueryData(seguimientoEnCursoQuery().queryKey) ?? (await leerSeguimientoGuardado())
-  if (enCurso?.alertaId !== alertaId) {
-    return
-  }
-  await recordarSeguimiento(queryClient, { ...enCurso, pasosFijosHechos: true, respuestas })
+  await recordarSeguimiento(queryClient, { ...enCurso, pasosFijosHechos: hechas, respuestas })
 }
 
 /**

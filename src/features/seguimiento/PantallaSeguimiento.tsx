@@ -65,7 +65,6 @@ export function PantallaSeguimiento() {
   const tiposDeSuceso = useQuery(tiposDeSucesoQuery()).data ?? []
   const [retirando, setRetirando] = useState(false)
   const [verMapa, setVerMapa] = useState(false)
-  const [cambiandoRespuestas, setCambiandoRespuestas] = useState(false)
   // También en memoria: si el teléfono no logra guardar el caso, las preguntas no vuelven a aparecer en esta visita.
   const [pasosTerminados, setPasosTerminados] = useState(false)
 
@@ -83,10 +82,10 @@ export function PantallaSeguimiento() {
   const puedeRetirar = !cargando && alertaValida && aunSeAceptanDetalles
 
   const delCaso = guardado.data?.alertaId === alertaId ? guardado.data : null
-  const pasosHechos = pasosTerminados || Boolean(delCaso?.pasosFijosHechos || delCaso?.detallesEnviados)
+  const pasosHechos = pasosTerminados || Boolean(delCaso?.pasosFijosHechos)
   // Las preguntas fijas van primero, apenas sale la alerta; sin esperar al primer dato del seguimiento, que no las cambia.
   const mostrarPasos =
-    alertaValida && guardado.isSuccess && aunSeAceptanDetalles && !retirado && (cambiandoRespuestas || !pasosHechos)
+    alertaValida && guardado.isSuccess && aunSeAceptanDetalles && !retirado && !pasosHechos
 
   function retirarPedido(motivo: MotivoRetiro, emisorEsPaciente: boolean) {
     retiro.mutate(
@@ -125,10 +124,7 @@ export function PantallaSeguimiento() {
           enviadaEn={parametros.enviadaEn}
           estadoDelCaso={enCamino ? 'una unidad va en camino' : cargando ? 'conectando…' : 'buscando unidad'}
           inicial={delCaso?.respuestas ?? SIN_RESPUESTAS}
-          onTerminar={() => {
-            setPasosTerminados(true)
-            setCambiandoRespuestas(false)
-          }}
+          onTerminar={() => setPasosTerminados(true)}
           onVerMapa={() => setVerMapa(true)}
           onRetirar={puedeRetirar ? () => setRetirando(true) : null}
         />
@@ -184,7 +180,6 @@ export function PantallaSeguimiento() {
                   <LoQueContaste
                     alertaId={alertaId}
                     respuestas={delCaso?.respuestas}
-                    onCambiar={() => setCambiandoRespuestas(true)}
                   />
                 ) : null}
                 {puedePreguntar ? (

@@ -1,6 +1,5 @@
 import { File, UploadType } from 'expo-file-system'
 
-import { DEMO } from '@/features/demo/bandera'
 import { ErrorApi } from '@/shared/api/cliente'
 
 import { evidenciasApi, type SubidaEvidencia } from './api'
@@ -56,9 +55,7 @@ const FIRMAS_MAXIMAS = 2
  * confirmar. Devuelve el id de la evidencia. Lo que falla llega como `ErrorSubida`; una cancelación, como `AbortError`.
  */
 export async function subirEvidencia(opciones: Opciones): Promise<number> {
-  if (DEMO) {
-    return simularSubida(opciones)
-  }
+  // También en modo demostración: ese modo solo cambia la ubicación; la foto y el audio llegan de verdad al servidor.
   try {
     return await subir(opciones)
   } catch (error) {
@@ -190,21 +187,4 @@ function traducirError(error: unknown): ErrorSubida {
   }
   // Lo demás (una alerta o evidencia que no es suya, un dato mal formado) no se arregla reintentando.
   return new ErrorSubida('No se pudo enviar el archivo.', { reintentable: false })
-}
-
-/**
- * Modo demostración: el archivo no sale del teléfono. Se simula el avance para mostrar el flujo completo sin cargar
- * nada en el almacén real.
- */
-async function simularSubida({ archivo, alRegistrar, alAvanzar, signal }: Opciones): Promise<number> {
-  const id = Date.now()
-  alRegistrar(id, archivo)
-  for (let paso = 1; paso <= 10; paso += 1) {
-    await new Promise((resolver) => setTimeout(resolver, 200))
-    if (signal?.aborted) {
-      throw errorDeCancelacion()
-    }
-    alAvanzar(paso / 10)
-  }
-  return id
 }
